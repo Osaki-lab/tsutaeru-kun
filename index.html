@@ -102,9 +102,9 @@ footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:24px}
   <section class="card hero">
     <svg id="kun" viewBox="0 0 114 100" aria-hidden="true">
       <!-- ふきだしの体 -->
-      <path d="M50 12 C24 12 8 28 8 48 C8 66 22 80 42 82 L36 94 L56 82 C76 80 90 66 90 48 C90 28 74 12 50 12 Z" fill="#fff" stroke="var(--ink)" stroke-width="3"/>
-      <ellipse cx="36" cy="46" rx="4.5" ry="6" fill="var(--ink)" class="eye"/>
-      <ellipse cx="60" cy="46" rx="4.5" ry="6" fill="var(--ink)" class="eye"/>
+      <path d="M50 12 C24 12 8 28 8 48 C8 66 22 80 42 82 L36 94 L56 82 C76 80 90 66 90 48 C90 28 74 12 50 12 Z" fill="#fff" stroke="#24303d" stroke-width="3"/>
+      <ellipse cx="36" cy="46" rx="4.5" ry="6" fill="#24303d" class="eye"/>
+      <ellipse cx="60" cy="46" rx="4.5" ry="6" fill="#24303d" class="eye"/>
       <circle cx="28" cy="58" r="5" fill="#ffb3a1" opacity=".8"/>
       <circle cx="68" cy="58" r="5" fill="#ffb3a1" opacity=".8"/>
       <!-- メガホン -->
@@ -112,7 +112,7 @@ footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:24px}
         <path d="M70 46 L94 34 L94 70 L70 58 Z" fill="var(--tell)"/>
         <rect x="64" y="45" width="8" height="14" rx="3" fill="#e35d3c"/>
       </g>
-      <path class="mouth" d="M40 60 Q48 68 56 60" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+      <path class="mouth" d="M40 60 Q48 68 56 60" fill="none" stroke="#24303d" stroke-width="3" stroke-linecap="round"/>
     </svg>
     <div class="bubble" id="say">こんにちは！ 伝えたいこと、ちゃんと伝えようね。</div>
   </section>
@@ -255,7 +255,7 @@ footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:24px}
     }
     say.textContent = msg;
     mouth.setAttribute('d', mood === 'big' ? 'M38 58 Q48 74 58 58 Z' : mood === 'o' ? 'M44 62 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0' : 'M40 60 Q48 68 56 60');
-    mouth.setAttribute('fill', mood === 'smile' ? 'none' : 'var(--ink)');
+    mouth.setAttribute('fill', mood === 'smile' ? 'none' : '#24303d');
   }
   function hop() { const k = $('#kun'); k.classList.remove('hop'); void k.offsetWidth; k.classList.add('hop'); }
 
