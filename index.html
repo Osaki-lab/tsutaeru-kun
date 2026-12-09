@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>伝えるくん</title>
+<meta name="description" content="予定ごとに「伝えること・聞くこと」をカードにして、本番直前にさっと見直せるアプリ。データはこの端末の中だけに保存。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Maru+Gothic:wght@500;700;900&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f5f8fc; --card:#ffffff; --ink:#24303d; --sub:#6b7785; --line:#dfe6ee;
+  --tell:#ff7a59; --ask:#3d8bfd; --ok:#36b37e; --now:#ffd34d; --soft:#eef3f9;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){ --bg:#171c22; --card:#212831; --ink:#eef2f6; --sub:#a2adba; --line:#333d49; --soft:#2a323d; }
+}
+:root[data-theme="dark"]{ --bg:#171c22; --card:#212831; --ink:#eef2f6; --sub:#a2adba; --line:#333d49; --soft:#2a323d; }
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"Zen Maru Gothic",system-ui,sans-serif;line-height:1.6}
+main{max-width:760px;margin:0 auto;padding:16px 16px 40px}
+header{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 12px}
+h1{font-size:1.35rem;margin:0;font-weight:900}
+h1 small{display:block;font-size:.75rem;color:var(--sub);font-weight:500}
+h2{font-size:1rem;margin:0 0 8px}
+button{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:7px 13px}
+button.main{background:var(--tell);border-color:var(--tell);color:#fff;font-weight:700}
+button.ghost{background:transparent}
+button.small{padding:3px 9px;font-size:.82rem;border-radius:9px}
+input,textarea{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;padding:7px 10px;width:100%}
+textarea{min-height:170px;resize:vertical;line-height:1.55}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin-bottom:12px}
+.muted{color:var(--sub);font-size:.85rem}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+
+/* キャラ */
+.hero{display:flex;gap:14px;align-items:center}
+#kun{width:104px;height:92px;flex:none}
+#kun .mouth{transition:d .2s}
+.bubble{position:relative;background:var(--soft);border-radius:16px;padding:10px 14px;font-weight:700;flex:1}
+.bubble::before{content:"";position:absolute;left:-8px;top:50%;margin-top:-8px;border:8px solid transparent;border-right-color:var(--soft);border-left:0}
+.hop{animation:hop .5s}
+@keyframes hop{40%{transform:translateY(-8px)}}
+
+/* 日付 */
+.datebar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px}
+.datebar strong{font-size:1.05rem}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tabs button{flex:1;font-weight:700;padding:7px 4px;white-space:nowrap;font-size:.92rem}
+.tabs button[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+
+/* 予定カード */
+.ev{position:relative;border-left:6px solid var(--line)}
+.ev.next{border-left-color:var(--now);box-shadow:0 0 0 2px color-mix(in srgb,var(--now) 45%,transparent)}
+.ev.done{border-left-color:var(--ok);opacity:.8}
+.ev-head{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.time{font-weight:900;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.title{font-weight:700;font-size:1.05rem;cursor:pointer}
+.who{color:var(--sub);font-size:.85rem}
+.badge{font-size:.75rem;font-weight:700;border-radius:99px;padding:1px 9px;background:var(--now);color:#3b3000}
+.badge.ok{background:var(--ok);color:#fff}
+.prog{height:6px;border-radius:9px;background:var(--soft);margin:8px 0 6px;overflow:hidden}
+.prog i{display:block;height:100%;background:var(--ok);transition:width .3s}
+ul.items{list-style:none;margin:6px 0 0;padding:0}
+ul.items li{display:grid;grid-template-columns:28px 1fr auto;gap:6px;align-items:start;padding:6px 0;border-top:1px dashed var(--line)}
+ul.items li:first-child{border-top:0}
+.chk{width:24px;height:24px;border-radius:8px;border:2px solid var(--tell);background:transparent;padding:0;display:grid;place-items:center;color:#fff;font-weight:900;font-size:.9rem;margin-top:2px}
+li.ask .chk{border-color:var(--ask);border-radius:50%}
+li.is-done .chk{background:var(--tell)}
+li.ask.is-done .chk{background:var(--ask)}
+li.is-done .txt{color:var(--sub);text-decoration:line-through}
+.kind{font-size:.72rem;font-weight:700;margin-right:6px;padding:0 6px;border-radius:6px;color:#fff;background:var(--tell)}
+li.ask .kind{background:var(--ask)}
+.ans{margin-top:4px;font-size:.88rem;padding:4px 8px}
+.del{border:0;background:transparent;color:var(--sub);padding:0 4px;font-size:1rem}
+.add{display:grid;grid-template-columns:auto 1fr auto;gap:6px;margin-top:8px}
+.add select{font:inherit;border:1px solid var(--line);border-radius:10px;background:var(--card);color:var(--ink);padding:0 6px}
+.ev-foot{display:flex;justify-content:flex-end;gap:6px;margin-top:8px}
+
+/* 直前モード */
+.focus .time{font-size:2rem}
+.focus .title{font-size:1.4rem}
+.focus ul.items li{font-size:1.15rem;padding:10px 0}
+.focus .chk{width:30px;height:30px}
+.count{font-size:1.1rem;font-weight:900}
+.empty{text-align:center;padding:26px 10px;color:var(--sub)}
+pre.sum{white-space:pre-wrap;background:var(--soft);border-radius:12px;padding:12px;margin:8px 0;font-family:inherit;font-size:.92rem}
+details summary{cursor:pointer;font-weight:700}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:8px 16px;border-radius:99px;font-weight:700;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+.toast.show{opacity:1}
+footer{text-align:center;color:var(--sub);font-size:.8rem;margin-top:24px}
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>伝えるくん<small>予定ごとの「伝えること・聞くこと」カード</small></h1>
+    <button class="ghost small" id="themeBtn" aria-label="明るさの切り替え">◐</button>
+  </header>
+
+  <section class="card hero">
+    <svg id="kun" viewBox="0 0 114 100" aria-hidden="true">
+      <!-- ふきだしの体 -->
+      <path d="M50 12 C24 12 8 28 8 48 C8 66 22 80 42 82 L36 94 L56 82 C76 80 90 66 90 48 C90 28 74 12 50 12 Z" fill="#fff" stroke="var(--ink)" stroke-width="3"/>
+      <ellipse cx="36" cy="46" rx="4.5" ry="6" fill="var(--ink)" class="eye"/>
+      <ellipse cx="60" cy="46" rx="4.5" ry="6" fill="var(--ink)" class="eye"/>
+      <circle cx="28" cy="58" r="5" fill="#ffb3a1" opacity=".8"/>
+      <circle cx="68" cy="58" r="5" fill="#ffb3a1" opacity=".8"/>
+      <!-- メガホン -->
+      <g transform="translate(16 10) rotate(-18 78 52)">
+        <path d="M70 46 L94 34 L94 70 L70 58 Z" fill="var(--tell)"/>
+        <rect x="64" y="45" width="8" height="14" rx="3" fill="#e35d3c"/>
+      </g>
+      <path class="mouth" d="M40 60 Q48 68 56 60" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/>
+    </svg>
+    <div class="bubble" id="say">こんにちは！ 伝えたいこと、ちゃんと伝えようね。</div>
+  </section>
+
+  <div class="datebar">
+    <button class="small" id="prevDay" aria-label="前の日">◀</button>
+    <strong id="dateLabel"></strong>
+    <button class="small" id="nextDay" aria-label="次の日">▶</button>
+  </div>
+  <div class="row" style="justify-content:center;margin:-4px 0 10px">
+    <button class="ghost small" id="todayBtn">きょうに戻る</button>
+  </div>
+
+  <div class="tabs" role="tablist">
+    <button data-view="list" aria-pressed="true">一覧</button>
+    <button data-view="focus" aria-pressed="false">直前チェック</button>
+    <button data-view="after" aria-pressed="false">ふりかえり</button>
+  </div>
+
+  <div id="view"></div>
+
+  <section class="card">
+    <details id="bulk">
+      <summary>＋ 予定をまとめて入れる</summary>
+      <p class="muted" style="margin:6px 0">1行目に「時刻 予定名」、その下に「- 伝えること」「? 聞くこと」。相手は（ ）で書けます。</p>
+      <textarea id="bulkText" placeholder="10:00 来校のご案内（A小学校 山田さん）
+- 学校の特色を3分で
+- 見学のあと給食の案内
+? 見たい学年はあるか
+
+14:00 打合せ（講座チーム）
+- 次回の資料は金曜までに
+? 録画は必要か"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button class="main" id="bulkAdd">この日に追加</button>
+        <button class="ghost" id="sampleBtn">見本を入れる</button>
+      </div>
+    </details>
+  </section>
+
+  <section class="card">
+    <details>
+      <summary>使い方とデータのこと</summary>
+      <ul class="muted" style="padding-left:1.2em;margin:8px 0 0">
+        <li>予定を入れると、時刻の順にカードが並びます。いちばん近い予定に黄色の印。</li>
+        <li>伝えたら □ をタップ。聞いたら ○ をタップすると、答えのメモ欄が出ます。</li>
+        <li>「直前チェック」は次の予定だけを大きく表示。本番前の見直しに。</li>
+        <li>「ふりかえり」は、伝えそびれと聞いた答えをまとめてコピーできます（カレンダーやノートへ）。</li>
+        <li>予定名をタップすると、名前・時刻・相手を直せます。</li>
+        <li>データはこの端末のブラウザの中だけに保存。どこにも送りません。見本はすべて架空です。</li>
+      </ul>
+      <div class="row" style="margin-top:10px">
+        <button class="ghost small" id="clearDay">この日の予定を消す</button>
+      </div>
+    </details>
+  </section>
+
+  <footer>© 2026 理科室にいるけど</footer>
+</main>
+<div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  const KEY = 'tsutaeru-kun-v1';
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const uid = () => Math.random().toString(36).slice(2, 9);
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  const WD = '日月火水木金土';
+
+  let state = { events: [] };
+  try { const raw = localStorage.getItem(KEY); if (raw) state = JSON.parse(raw) || state; } catch (e) {}
+  if (!Array.isArray(state.events)) state.events = [];
+  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(state)); } catch (e) {} };
+
+  let cur = ymd(new Date());
+  let view = 'list';
+  try { view = localStorage.getItem(KEY + ':view') || 'list'; } catch (e) {}
+
+  // ---------- 時刻 ----------
+  const toMin = t => { const m = /^(\d{1,2}):(\d{2})$/.exec(t || ''); return m ? (+m[1]) * 60 + (+m[2]) : 9999; };
+  const normTime = t => {
+    t = (t || '').replace(/[０-９：]/g, c => c === '：' ? ':' : String.fromCharCode(c.charCodeAt(0) - 0xFEE0)).trim();
+    const m = /^(\d{1,2})[:時](\d{0,2})/.exec(t);
+    if (!m) return '';
+    const h = Math.min(23, +m[1]), mi = Math.min(59, +(m[2] || 0));
+    return `${String(h).padStart(2,'0')}:${String(mi).padStart(2,'0')}`;
+  };
+  const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes(); };
+  const dayEvents = () => state.events.filter(e => e.date === cur).sort((a, b) => toMin(a.time) - toMin(b.time));
+  const isToday = () => cur === ymd(new Date());
+  const doneOf = e => e.items.length > 0 && e.items.every(i => i.done);
+
+  // いちばん近い（これからの or 進行中で未完了の）予定
+  function nextEvent(list) {
+    if (!isToday()) return list.find(e => !doneOf(e)) || null;
+    const n = nowMin();
+    return list.find(e => !doneOf(e) && toMin(e.time) + 30 >= n) || list.find(e => !doneOf(e)) || null;
+  }
+
+  // ---------- まとめて入力の読み取り ----------
+  function parse(text) {
+    const out = []; let ev = null;
+    text.split(/\r?\n/).forEach(line => {
+      const s = line.trim(); if (!s) return;
+      const head = /^([0-9０-９]{1,2}[:：時][0-9０-９]{0,2}分?)\s*(.*)$/.exec(s);
+      if (head) {
+        let title = head[2].trim() || '予定', who = '';
+        const w = /[（(]([^）)]+)[）)]\s*$/.exec(title);
+        if (w) { who = w[1]; title = title.slice(0, w.index).trim() || '予定'; }
+        ev = { id: uid(), date: cur, time: normTime(head[1]), title, who, items: [] };
+        out.push(ev); return;
+      }
+      if (!ev) { ev = { id: uid(), date: cur, time: '', title: '予定', who: '', items: [] }; out.push(ev); }
+      let type = 'tell', t = s;
+      if (/^[?？]/.test(s)) { type = 'ask'; t = s.slice(1); }
+      else if (/^[-・*＊]/.test(s)) { t = s.slice(1); }
+      t = t.trim(); if (t) ev.items.push({ id: uid(), type, text: t, done: false, ans: '' });
+    });
+    return out;
+  }
+
+  // ---------- キャラのひとこと ----------
+  function speak(list) {
+    const say = $('#say'), mouth = document.querySelector('#kun .mouth');
+    let msg, mood = 'smile';
+    if (!list.length) msg = isToday() ? 'きょうの予定はまだないよ。下の「＋」から入れてね。' : 'この日の予定はまだないよ。';
+    else if (list.every(doneOf)) { msg = 'ぜんぶ伝えきった！ おつかれさま！'; mood = 'big'; }
+    else {
+      const nx = nextEvent(list);
+      const left = nx ? nx.items.filter(i => !i.done).length : 0;
+      if (nx && isToday() && nx.time) {
+        const d = toMin(nx.time) - nowMin();
+        if (d > 60) msg = `次は ${nx.time}「${nx.title}」。あと${Math.floor(d/60)}時間${d%60 ? d%60 + '分' : ''}。伝えることは${left}つ。`;
+        else if (d > 0) { msg = `あと${d}分で「${nx.title}」！ 伝えることは${left}つ、見直そう。`; mood = 'o'; }
+        else if (d > -30) msg = `「${nx.title}」の時間だよ。あと${left}つ、がんばって！`;
+        else { msg = `時間を過ぎた「${nx.title}」に、まだ${left}つ残っているよ。ふりかえりでまとめよう。`; mood = 'o'; }
+      } else if (nx) msg = `「${nx.title}」で伝えることは${left}つ。`;
+      else msg = '準備ばっちり。';
+    }
+    say.textContent = msg;
+    mouth.setAttribute('d', mood === 'big' ? 'M38 58 Q48 74 58 58 Z' : mood === 'o' ? 'M44 62 a4 4 0 1 0 8 0 a4 4 0 1 0 -8 0' : 'M40 60 Q48 68 56 60');
+    mouth.setAttribute('fill', mood === 'smile' ? 'none' : 'var(--ink)');
+  }
+  function hop() { const k = $('#kun'); k.classList.remove('hop'); void k.offsetWidth; k.classList.add('hop'); }
+
+  // ---------- 描画 ----------
+  function itemHTML(e, i) {
+    return `<li class="${i.type}${i.done ? ' is-done' : ''}" data-ev="${e.id}" data-it="${i.id}">
+      <button class="chk" data-act="toggle" aria-label="${i.done ? '済みを取り消す' : (i.type === 'ask' ? '聞いた' : '伝えた')}">${i.done ? '✓' : ''}</button>
+      <div><span class="kind">${i.type === 'ask' ? '聞く' : '伝える'}</span><span class="txt">${esc(i.text)}</span>
+      ${i.type === 'ask' && i.done ? `<input class="ans" data-act="ans" placeholder="答えのメモ" value="${esc(i.ans)}">` : ''}</div>
+      <button class="del" data-act="delItem" aria-label="この項目を消す">×</button></li>`;
+  }
+  function evHTML(e, nx, focus) {
+    const done = e.items.filter(i => i.done).length, all = e.items.length;
+    const fin = doneOf(e);
+    return `<section class="card ev${fin ? ' done' : ''}${nx && nx.id === e.id && !fin ? ' next' : ''}" data-ev="${e.id}">
+      <div class="ev-head">
+        <span class="time">${esc(e.time || '--:--')}</span>
+        <span class="title" data-act="editEv" title="タップで直す">${esc(e.title)}</span>
+        ${e.who ? `<span class="who">${esc(e.who)}</span>` : ''}
+        ${fin ? '<span class="badge ok">伝えきった</span>' : (nx && nx.id === e.id ? '<span class="badge">次はこれ</span>' : '')}
+      </div>
+      <div class="prog"><i style="width:${all ? done / all * 100 : 0}%"></i></div>
+      <div class="muted">${done} / ${all}</div>
+      <ul class="items">${e.items.map(i => itemHTML(e, i)).join('')}</ul>
+      ${focus ? '' : `<div class="add"><select data-role="type" aria-label="種類"><option value="tell">伝える</option><option value="ask">聞く</option></select>
+        <input data-role="text" placeholder="追加する（Enterで入る）"><button class="small" data-act="addItem">追加</button></div>
+      <div class="ev-foot"><button class="ghost small" data-act="delEv">予定を消す</button></div>`}
+    </section>`;
+  }
+
+  function summary(list) {
+    const lines = [];
+    list.forEach(e => {
+      const miss = e.items.filter(i => !i.done);
+      const ans = e.items.filter(i => i.type === 'ask' && i.done);
+      if (!miss.length && !ans.length) return;
+      lines.push(`■ ${e.time} ${e.title}${e.who ? '（' + e.who + '）' : ''}`);
+      ans.forEach(i => lines.push(`  ・${i.text} → ${i.ans || '（答えのメモなし）'}`));
+      miss.forEach(i => lines.push(`  □ ${i.type === 'ask' ? '聞きそびれ' : '伝えそびれ'}：${i.text}`));
+    });
+    return lines.join('\n');
+  }
+
+  function render() {
+    const d = new Date(cur + 'T00:00:00');
+    $('#dateLabel').textContent = `${d.getMonth()+1}月${d.getDate()}日（${WD[d.getDay()]}）${isToday() ? ' きょう' : ''}`;
+    document.querySelectorAll('.tabs button').forEach(b => b.setAttribute('aria-pressed', b.dataset.view === view));
+    const list = dayEvents(), nx = nextEvent(list), v = $('#view');
+    speak(list);
+
+    if (!list.length) { v.innerHTML = `<div class="card empty">まだ予定がありません。<br>下の「＋ 予定をまとめて入れる」から入れてね。</div>`; return; }
+
+    if (view === 'list') v.innerHTML = list.map(e => evHTML(e, nx, false)).join('');
+    else if (view === 'focus') {
+      if (!nx) { v.innerHTML = `<div class="card empty">この日の予定は、ぜんぶ伝えきりました 🎉</div>`; return; }
+      const idx = list.indexOf(nx), later = list.slice(idx + 1).filter(e => !doneOf(e)).length;
+      v.innerHTML = `<div class="focus">${evHTML(nx, nx, true)}</div><p class="muted" style="text-align:center">このあとの予定：あと${later}件</p>`;
+    } else {
+      const s = summary(list);
+      v.innerHTML = `<section class="card"><h2>ふりかえり</h2>
+        ${s ? `<p class="muted" style="margin:0">聞いた答えと、伝えそびれ・聞きそびれのまとめです。</p><pre class="sum">${esc(s)}</pre>
+        <button class="main" id="copySum">コピーする</button>` : '<p class="muted">まだまとめることはありません。</p>'}</section>`;
+      const c = $('#copySum'); if (c) c.onclick = () => copy(s);
+    }
+  }
+
+  async function copy(t) {
+    try { await navigator.clipboard.writeText(t); toast('コピーしました'); }
+    catch (e) { toast('コピーできませんでした'); }
+  }
+  let tt; function toast(m) { const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(tt); tt = setTimeout(() => el.classList.remove('show'), 1600); }
+
+  // ---------- 操作 ----------
+  const findEv = id => state.events.find(e => e.id === id);
+  $('#view').addEventListener('click', ev => {
+    const b = ev.target.closest('[data-act]'); if (!b) return;
+    const card = b.closest('[data-ev]'), e = card && findEv(card.dataset.ev); if (!e) return;
+    const li = b.closest('li'), it = li && e.items.find(i => i.id === li.dataset.it);
+    switch (b.dataset.act) {
+      case 'toggle': it.done = !it.done; save(); if (it.done) hop(); render();
+        if (it.done && it.type === 'ask') { const inp = document.querySelector(`li[data-it="${it.id}"] .ans`); if (inp) inp.focus(); }
+        break;
+      case 'delItem': e.items = e.items.filter(i => i !== it); save(); render(); break;
+      case 'addItem': addFrom(card, e); break;
+      case 'delEv': if (confirm(`「${e.title}」を消しますか？`)) { state.events = state.events.filter(x => x !== e); save(); render(); } break;
+      case 'editEv': {
+        const t = prompt('予定名', e.title); if (t === null) return;
+        const tm = prompt('時刻（例 10:30）', e.time); if (tm === null) return;
+        const w = prompt('相手（なければ空のまま）', e.who || ''); if (w === null) return;
+        e.title = t.trim() || e.title; e.time = normTime(tm) || e.time; e.who = w.trim(); save(); render();
+      }
+    }
+  });
+  $('#view').addEventListener('keydown', ev => {
+    if (ev.key === 'Enter' && ev.target.dataset.role === 'text' && !ev.isComposing) {
+      const card = ev.target.closest('[data-ev]'); addFrom(card, findEv(card.dataset.ev));
+    }
+  });
+  $('#view').addEventListener('change', ev => {
+    if (ev.target.dataset.act !== 'ans') return;
+    const li = ev.target.closest('li'), e = findEv(li.dataset.ev), it = e.items.find(i => i.id === li.dataset.it);
+    it.ans = ev.target.value.trim(); save();
+  });
+  function addFrom(card, e) {
+    const inp = card.querySelector('[data-role="text"]'), t = inp.value.trim(); if (!t) return;
+    e.items.push({ id: uid(), type: card.querySelector('[data-role="type"]').value, text: t, done: false, ans: '' });
+    save(); render(); const again = document.querySelector(`.ev[data-ev="${e.id}"] [data-role="text"]`); if (again) again.focus();
+  }
+
+  $('#bulkAdd').onclick = () => {
+    const evs = parse($('#bulkText').value);
+    if (!evs.length) { toast('予定が読み取れませんでした'); return; }
+    state.events.push(...evs); save(); $('#bulkText').value = ''; $('#bulk').open = false;
+    view = 'list'; render(); hop(); toast(`${evs.length}件の予定を入れました`);
+  };
+  $('#sampleBtn').onclick = () => {
+    $('#bulkText').value = `8:30 来校のご案内（みどり小学校 山田さん）
+- 学校の特色を3分で話す
+- 見学のあと給食の時間を伝える
+? 見たい学年・教科はあるか
+
+10:50 オンライン打合せ（理科部会）
+- 次回の資料は金曜までに送る
+? 当日の録画は必要か
+? 発表は何分か
+
+15:30 講座の準備ミーティング（講座チーム）
+- 1回目のテーマは「AIと実験レポート」
+- 作業時間は月末にまとめて報告
+? 会議のURLはどちらが出すか`;
+  };
+  $('#clearDay').onclick = () => {
+    const n = dayEvents().length; if (!n) { toast('この日の予定はありません'); return; }
+    if (confirm(`この日の予定${n}件を消しますか？（元に戻せません）`)) { state.events = state.events.filter(e => e.date !== cur); save(); render(); }
+  };
+  const shift = k => { const d = new Date(cur + 'T00:00:00'); d.setDate(d.getDate() + k); cur = ymd(d); render(); };
+  $('#prevDay').onclick = () => shift(-1);
+  $('#nextDay').onclick = () => shift(1);
+  $('#todayBtn').onclick = () => { cur = ymd(new Date()); render(); };
+  document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => {
+    view = b.dataset.view; try { localStorage.setItem(KEY + ':view', view); } catch (e) {} render();
+  });
+  $('#themeBtn').onclick = () => {
+    const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    r.dataset.theme = dark ? 'light' : 'dark'; try { localStorage.setItem(KEY + ':theme', r.dataset.theme); } catch (e) {}
+  };
+  try { const th = localStorage.getItem(KEY + ':theme'); if (th) document.documentElement.dataset.theme = th; } catch (e) {}
+
+  render();
+  setInterval(() => { if (isToday() && !document.querySelector('input:focus')) render(); }, 60000);
+})();
+</script>
+</body>
+</html>
